@@ -1,0 +1,26 @@
+{
+  "name": "benhai",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm build:shared && concurrently -k -i -n shared:cjs,shared:esm,api,web -c cyan,blue,green,magenta \"pnpm --filter @benhai/shared dev:cjs\" \"pnpm --filter @benhai/shared dev:esm\" \"pnpm --filter @benhai/api start:dev\" \"pnpm --filter @benhai/web dev\"",
+    "dev:api": "pnpm --filter @benhai/api start:dev",
+    "dev:web": "pnpm --filter @benhai/web dev",
+    "dev:stop": "bash scripts/dev-stop.sh",
+    "build:shared": "pnpm --filter @benhai/shared build",
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "docker start benhai-pg || docker run -d --name benhai-pg -e POSTGRES_PASSWORD=pass -e POSTGRES_USER=user -e POSTGRES_DB=benhai -p 5432:5432 postgres:16",
+    "db:down": "docker stop benhai-pg",
+    "db:psql": "docker exec -it benhai-pg psql -U user -d benhai",
+    "migration:generate": "pnpm --filter @benhai/api migration:generate",
+    "migration:run": "pnpm --filter @benhai/api migration:run",
+    "seed:dev": "pnpm --filter @benhai/api seed:dev"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  }
+}

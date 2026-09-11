@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Two, for the same reason as in index.html: the chrome is
+         monochrome and one value would be wrong half the time. -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131313" />
+    <title>TNTT - GX Bến Hải</title>
+    <!--
+      NOINDEX, and it matters more here than anywhere else in the app.
+
+      A parent portal URL will end up pasted into a group chat, a note app,
+      and eventually somewhere a crawler can reach. The page behind it holds
+      a child's name and record, and the one outcome nobody could undo is
+      that page being indexed and searchable by the child's own name.
+    -->
+    <meta name="robots" content="noindex, nofollow" />
+    <!--
+      A SEPARATE HTML ENTRY, NOT A ROUTE INSIDE THE CATECHIST APP.
+
+      Three things in App.tsx run before it renders anything, and all three
+      are wrong for a parent standing in the churchyard with a paper slip:
+
+        1. `needsInstall` — on iOS Safari the app shows nothing but "add this
+           to your Home Screen". A parent scanning a QR on an iPhone would hit
+           that wall and never see a single row of attendance.
+        2. The service worker and the IndexedDB offline layer, neither of
+           which a page read twice a year has any use for.
+        3. `/auth/refresh` on boot, and a spinner while it decides.
+
+      Splitting the entry also means the parent bundle carries no QR scanner,
+      no Dexie and no react-query — which is the whole point on a phone on 4G.
+    -->
+    <script>
+      // Same pre-paint theme trick as index.html, same reason: React cannot
+      // set this before the first paint, and a white flash on a dark phone
+      // inside a church is exactly where it would be noticed.
+      try {
+        var saved = localStorage.getItem('benhai-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+      } catch (e) {}
+    </script>
+    <style>
+      html, body { margin: 0; background: #fff; }
+      html[data-theme='dark'], html[data-theme='dark'] body { background: #131313; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']), html:not([data-theme='light']) body {
+          background: #131313;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/parent/main.tsx"></script>
+  </body>
+</html>

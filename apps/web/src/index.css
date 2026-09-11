@@ -1,0 +1,1117 @@
+/*
+ * ════════════════════════════════════════════════════════════════
+ *  THE ONLY STYLESHEET — TOKENS, LAYOUT, MOTION
+ * ════════════════════════════════════════════════════════════════
+ *
+ * The rest of the app is still inline styles (see lib/ui.ts, and the README
+ * on why there is no CSS framework). Three things an inline style cannot
+ * express live here instead of being faked in five components:
+ *
+ *   1. THEME TOKENS. Dark mode means every colour has two values, and an
+ *      inline style cannot hold two. Custom properties can, and inline
+ *      styles can READ them — `color: 'var(--fg)'` works — so ui.ts keeps
+ *      its shape and simply stops naming hexes.
+ *   2. MEDIA QUERIES. The phone layout is the important one and stays the
+ *      default; the desktop layout is what a `min-width` rule adds on top.
+ *   3. KEYFRAMES.
+ *
+ * The palette is defined ONCE, on :root, in light values. Dark mode
+ * redefines the same names and nothing else — no component knows which
+ * theme it is in, and there is no second set of styles to keep in step.
+ */
+
+/* ── LIGHT: the definition of every token in the app ─────────────── */
+:root {
+  color-scheme: light;
+
+  --bg: #ffffff;
+  --bg-sunken: #f7f7f7;
+  --bg-raised: #ffffff;
+
+  --fg: #1c1c1c;
+  --fg-soft: #4e4e4e;
+  --fg-muted: #757575;
+  --fg-disabled: #a8a8a8;
+
+  --border: #e6e6e6;
+  --border-strong: #d2d2d2;
+  --divider: #f0f0f0;
+
+  /*
+   * THE ONE FILLED BLOCK — black on light, and white on dark (see below).
+   * Not a brand colour any more: the app's chrome is monochrome, so the
+   * primary button is simply the strongest ink available on the surface it
+   * sits on. Inverted rather than tinted, which is what makes it read as the
+   * one thing on the screen you are meant to press.
+   */
+  --primary: #1f1f1f;
+  --primary-fg: #fbfbfb;
+  /*
+   * Accent TEXT and the GREY PILL it sits in. Still separate from --primary
+   * because the two invert in opposite directions: --primary is the filled
+   * black block, while --accent is near-black ink on a pale grey chip (the
+   * ⋮ button, the back pill, the icon tiles). One token could not do both.
+   */
+  --accent: #2b2b2b;
+  --accent-bg: #f2f2f2;
+  --accent-border: #e2e2e2;
+  --accent-bg-strong: #e2e2e2;
+  --avatar-bg: #ededed;
+
+  --danger: #c81e2d;
+  --danger-strong: #a3121f;
+  --danger-bg: #fdf1f2;
+  --danger-border: #f3cdd1;
+
+  --warn: #b45309;
+  --warn-fg: #92400e;
+  --warn-bg: #fffbeb;
+  --warn-border: #fcd34d;
+  --warn-border-strong: #f59e0b;
+  --warn-mark: #d97706;
+  /* The unsynced CARD — a hair off the page, where a row tint would shout. */
+  --unsynced-card-bg: #fffdf7;
+
+  --info-bg: #f2f2f2;
+  --info-fg: #3d3d3d;
+
+  --ok: #15803d;
+  --teal: #0f766e;
+
+  --menu-bg: #ffffff;
+  --shadow-menu: 0 10px 30px rgba(0, 0, 0, 0.14);
+
+  /*
+   * One colour per status, used by the chip, the tag, the table and the
+   * summary strip alike. Deliberately not a red/green pair: "vắng có phép"
+   * and "vắng không phép" carry very different weight for a parent, and a
+   * catechist scanning at arm's length has to tell them apart at a glance.
+   */
+  --st-present-bg: #dcfce7;
+  --st-present-fg: #166534;
+  --st-present-border: #86efac;
+  --st-late-bg: #fef3c7;
+  --st-late-fg: #92400e;
+  --st-late-border: #fcd34d;
+  --st-excused-bg: #ede9fe;
+  --st-excused-fg: #5b21b6;
+  --st-excused-border: #c4b5fd;
+  /* The colourless one, and now literally so: it used to be slate, which
+     read as blue next to a neutral chrome. The other three keep their hues —
+     those carry meaning a catechist reads at arm's length. */
+  --st-absent-bg: #f2f2f2;
+  --st-absent-fg: #5c5c5c;
+  --st-absent-border: #dcdcdc;
+}
+
+/*
+ * ── DARK ───────────────────────────────────────────────────────────
+ *
+ * Written twice, on purpose:
+ *
+ *   [data-theme='dark']            the user asked for dark
+ *   :root:not([data-theme]) @media the user asked for nothing, and the
+ *                                  system says dark
+ *
+ * The guard on the media query is what makes "Sáng" work on a phone set to
+ * dark. Without it the media rule wins on specificity grounds half the time
+ * and the toggle appears broken — which is worse than having no toggle.
+ *
+ * Not a dimmed copy of the light palette. #131313 for the page and #1c1c1c
+ * for anything raised on it — near-black rather than the #0b1220 navy this
+ * used to be, because the chrome no longer has a hue to agree with.
+ *
+ * NOT PURE BLACK AND NOT PURE WHITE, at either end. #131313 under #e4e4e4 is
+ * 14.5:1, which is plenty to read a name across a courtyard and a good deal
+ * softer than the 21:1 of #000/#fff — that pairing is what makes a screen
+ * look harsh, and an app somebody stares at for an hour on a Sunday morning
+ * should not glare. The light palette is pulled in from both ends the same
+ * way: #1c1c1c ink, not black.
+ *
+ * Every foreground was checked against its OWN surface, not against black:
+ * --fg-muted is #949494 and not the #777 the look this copies actually uses,
+ * because #777 on #131313 is 4.3:1 and this app is read outdoors, in
+ * sunlight, by somebody holding a class list in the other hand. The same
+ * correction is made in the light palette (#757575, not #999).
+ */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #131313;
+  --bg-sunken: #1c1c1c;
+  --bg-raised: #1c1c1c;
+
+  --fg: #e4e4e4;
+  --fg-soft: #c0c0c0;
+  --fg-muted: #949494;
+  --fg-disabled: #6e6e6e;
+
+  --border: #2e2e2e;
+  --border-strong: #3f3f3f;
+  --divider: #262626;
+
+  --primary: #e6e6e6;
+  --primary-fg: #161616;
+  --accent: #e4e4e4;
+  --accent-bg: #242424;
+  --accent-border: #343434;
+  --accent-bg-strong: #343434;
+  --avatar-bg: #2b2b2b;
+
+  --danger: #ff6b78;
+  --danger-strong: #ff9aa3;
+  --danger-bg: #2a1416;
+  --danger-border: #55232a;
+
+  --warn: #fbbf24;
+  --warn-fg: #fcd88f;
+  --warn-bg: #2a2113;
+  --warn-border: #7a5c15;
+  --warn-border-strong: #a97a12;
+  --warn-mark: #fbbf24;
+  --unsynced-card-bg: #221b0f;
+
+  --info-bg: #1f1f1f;
+  --info-fg: #cfd1d3;
+
+  --ok: #4ade80;
+  --teal: #2dd4bf;
+
+  --menu-bg: #1c1c1c;
+  --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.6);
+
+  --st-present-bg: #12301e;
+  --st-present-fg: #86efac;
+  --st-present-border: #2f6b41;
+  --st-late-bg: #322710;
+  --st-late-fg: #fcd34d;
+  --st-late-border: #7a5c15;
+  --st-excused-bg: #241b3f;
+  --st-excused-fg: #c4b5fd;
+  --st-excused-border: #4c3a80;
+  --st-absent-bg: #1f1f1f;
+  --st-absent-fg: #a8a8a8;
+  --st-absent-border: #3a3a3a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not([data-theme='dark']) {
+    color-scheme: dark;
+
+    --bg: #131313;
+    --bg-sunken: #1c1c1c;
+    --bg-raised: #1c1c1c;
+
+    --fg: #e4e4e4;
+    --fg-soft: #c0c0c0;
+    --fg-muted: #949494;
+    --fg-disabled: #6e6e6e;
+
+    --border: #2e2e2e;
+    --border-strong: #3f3f3f;
+    --divider: #262626;
+
+    --primary: #e6e6e6;
+    --primary-fg: #161616;
+    --accent: #e4e4e4;
+    --accent-bg: #242424;
+    --accent-border: #343434;
+    --accent-bg-strong: #343434;
+    --avatar-bg: #2b2b2b;
+
+    --danger: #ff6b78;
+    --danger-strong: #ff9aa3;
+    --danger-bg: #2a1416;
+    --danger-border: #55232a;
+
+    --warn: #fbbf24;
+    --warn-fg: #fcd88f;
+    --warn-bg: #2a2113;
+    --warn-border: #7a5c15;
+    --warn-border-strong: #a97a12;
+    --warn-mark: #fbbf24;
+    --unsynced-card-bg: #221b0f;
+
+    --info-bg: #1f1f1f;
+    --info-fg: #cfd1d3;
+
+    --ok: #4ade80;
+    --teal: #2dd4bf;
+
+    --menu-bg: #1c1c1c;
+    --shadow-menu: 0 12px 28px rgba(0, 0, 0, 0.6);
+
+    --st-present-bg: #12301e;
+    --st-present-fg: #86efac;
+    --st-present-border: #2f6b41;
+    --st-late-bg: #322710;
+    --st-late-fg: #fcd34d;
+    --st-late-border: #7a5c15;
+    --st-excused-bg: #241b3f;
+    --st-excused-fg: #c4b5fd;
+    --st-excused-border: #4c3a80;
+    --st-absent-bg: #1f1f1f;
+    --st-absent-fg: #a8a8a8;
+    --st-absent-border: #3a3a3a;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  /*
+   * The font lives HERE and not only on `.page`.
+   *
+   * It used to be enough for `.page` to declare it, because every pixel of
+   * the app was inside one. The navigation is not: `.appnav` is a sibling of
+   * the page inside `.shell`, and with no family declared above it the tab
+   * labels fell all the way back to the browser's default serif — five
+   * serif words along the bottom of an otherwise sans-serif app.
+   */
+  font-family: system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/*
+ * Form controls do not inherit the page font, and on a dark page they do not
+ * inherit the page colours either — an unstyled <input> stays white with
+ * black text. ui.ts sets both on the inputs it knows about; this catches the
+ * ones it does not.
+ */
+input,
+button,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/*
+ * ── HEADINGS ─────────────────────────────────────────────────────
+ *
+ * Heavier and TIGHTER than the browser's default, which is the single
+ * clearest signal of the look this borrows: a heading there is 700-plus
+ * weight with the tracking pulled in, sitting close to the line under it.
+ * Vietnamese carries diacritics above and below, so the line-height is 1.25
+ * and not the 1.1 the English original can afford — at 1.1 a "ế" in one line
+ * touches a "ạ" in the next.
+ */
+h1,
+h2,
+h3 {
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+h2 {
+  font-size: 19px;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/*
+ * LINKS. The browser's default is blue, and purple once visited — the last
+ * two hues in an app that no longer has any, and the parent-portal link on
+ * the sign-in page was showing up purple against near-black. The ink is the
+ * app's own; the underline is what says it is a link.
+ */
+a {
+  color: var(--accent);
+  text-underline-offset: 2px;
+}
+
+/*
+ * A visible focus ring, in the app's own accent rather than the browser's.
+ * The desktop view is the reason this matters now: a table of thirty rows
+ * with four buttons each is a screen someone will drive with Tab, and the
+ * default ring is invisible against the dark palette in several browsers.
+ */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/*
+ * ════════════════════════════════════════════════════════════════
+ *  THE PAGE — A PHONE COLUMN THAT IS ALLOWED TO GROW
+ * ════════════════════════════════════════════════════════════════
+ *
+ * 460px stays the DEFAULT, not a maximum that desktop overrides everywhere.
+ * The app is used on a phone in a churchyard; the desktop is the Ban học vụ
+ * looking at the same data on Monday, and a line of text 1100px wide is
+ * harder to read, not easier.
+ *
+ * So the column only widens where width is worth something: the class table
+ * (`.page--wide`) and the screens that lay their cards out in a grid. Every
+ * other screen keeps a comfortable measure and simply centres on a big
+ * monitor.
+ */
+.page {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 24px;
+  /* Below the notch and above the home indicator on an installed iOS PWA. */
+  padding-top: max(24px, env(safe-area-inset-top));
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+  font-family: system-ui, sans-serif;
+  line-height: 1.6;
+  background: var(--bg);
+  color: var(--fg);
+  min-height: 100vh;
+}
+
+@media (min-width: 700px) {
+  .page {
+    max-width: 640px;
+    padding: 32px;
+  }
+  .page--wide {
+    max-width: 1180px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .page--wide {
+    padding: 40px;
+  }
+}
+
+/*
+ * A one-column stack on a phone, two side by side once there is room.
+ * Used for the panels that are read rather than tapped through.
+ */
+.grid-2 {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .grid-2 {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+/*
+ * A grid track is `min-width: auto` by default, which means it refuses to be
+ * narrower than its widest indivisible child. Put a <pre> of JSON in one and
+ * the track — and the page with it — grows to the width of the longest line,
+ * scrolling the whole body sideways on a phone. The child's own
+ * `overflow-x: auto` never gets the chance to do its job.
+ *
+ * `min-width: 0` gives the track permission to be as narrow as the column,
+ * at which point the child scrolls inside itself, which is what was asked
+ * for. The same applies to the status buttons, whose labels then wrap
+ * instead of pushing.
+ */
+.grid-2 > *,
+.status-grid > * {
+  min-width: 0;
+}
+
+/*
+ * The four status buttons. STACKED on a phone — full width, one under the
+ * other, hit without looking. Side by side on a desktop, where the pointer
+ * is precise and the vertical space is worth more than the width.
+ */
+.status-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 700px) {
+  .status-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* ── THE CLASS TABLE ─────────────────────────────────────────────── */
+
+/*
+ * The table is genuinely wide, and on a phone it is allowed to be: the
+ * wrapper scrolls sideways rather than the columns being squeezed into
+ * illegibility. The page body itself must never scroll horizontally.
+ */
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--bg-raised);
+}
+
+.roster-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.roster-table th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 12px;
+  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--border);
+  color: var(--fg-muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.roster-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--divider);
+  vertical-align: middle;
+}
+
+.roster-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Reading a wide row across is the whole difficulty with a table. */
+.roster-table tbody tr:hover td {
+  background: var(--bg-sunken);
+}
+
+/* The unsynced tint wins over the hover tint — it is the one that means something. */
+.roster-table tbody tr.is-unsynced td,
+.roster-table tbody tr.is-unsynced:hover td {
+  background: var(--warn-bg);
+}
+
+/* The row number and the name stay put while the statuses scroll past. */
+.roster-table .col-index {
+  width: 44px;
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/*
+ * Shown only where there is a finger to do it with.
+ *
+ * `hover: none` is the honest test for "this is a touchscreen" — far better
+ * than a width breakpoint, which calls a small window on a laptop a phone
+ * and a 13-inch tablet a desktop. A device with a mouse has the arrows and
+ * has nothing to swipe, so the hint would be an instruction it cannot
+ * follow.
+ */
+.touch-only {
+  display: none;
+}
+
+/*
+ * The card the finger drags sideways. `pan-y` and not `none`: the browser
+ * keeps handling vertical scrolling itself, at native speed, and only
+ * horizontal movement is left for JavaScript to interpret. `none` would make
+ * this card the one part of the app that scrolls a frame behind the rest.
+ */
+.swipe-surface {
+  touch-action: pan-y;
+  transition: transform 160ms ease-out;
+}
+
+/* Tracking a finger. No easing — the card must sit under it, not behind it. */
+.swipe-surface[data-dragging] {
+  transition: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .touch-only {
+    display: block;
+  }
+}
+
+/* ── MOTION ──────────────────────────────────────────────────────── */
+
+/*
+ * Deliberately small and quick: 140–200ms, a few pixels of travel. These are
+ * notices appearing next to a register somebody is working through on a
+ * phone; anything longer reads as the app being slow, and anything larger
+ * drags the eye away from the names.
+ */
+@keyframes benhai-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes benhai-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* A message or panel arriving in the flow of the page. */
+.rise {
+  animation: benhai-rise 180ms ease-out both;
+}
+
+/* Something that opens over the page, anchored to what was tapped. */
+.pop {
+  animation: benhai-pop 140ms ease-out both;
+  transform-origin: top right;
+}
+
+/* ── THE BOTTOM SHEET ─────────────────────────────────────────────
+ *
+ * ONE PATTERN FOR BOTH: confirming an edit to a closed sheet, and reading a
+ * child's edit history. Both are "one child, one decision, then back to the
+ * register", and both are opened from a row in a list that must stay where
+ * it was — a page navigation would lose the reader's place in a class of
+ * thirty and make coming back the reader's problem.
+ *
+ * FROM THE BOTTOM, because the thumb is at the bottom. This is used one-
+ * handed on a phone in a churchyard; a dialog centred on the screen puts its
+ * buttons where the hand is not.
+ */
+@keyframes benhai-sheet-up {
+  from {
+    transform: translateY(14%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* Dimmed, not blurred: a blur costs a repaint of the whole page on every
+     frame, and the phones in the parish are not new. */
+  background: rgba(0, 0, 0, 0.5);
+  animation: benhai-rise 140ms ease-out both;
+}
+
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 640px;
+  max-height: 86vh;
+  /*
+    THE PANEL ITSELF NO LONGER SCROLLS — `.sheet-body` inside it does.
+    A scrolling panel hands every vertical touch to the browser, which then
+    cancels the drag that closes it (see useSheetDrag). Splitting the two
+    lets the header own the drag and the content own the scroll, with no
+    gesture belonging to both.
+  */
+  overflow: hidden;
+  /* The safe area, or the buttons sit under the iPhone's home indicator. */
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.35);
+  /*
+    NO `both`, unlike every other animation here. A filled animation keeps
+    its last keyframe applied for as long as the element lives, and a CSS
+    animation outranks an inline style — the drag below sets `transform` on
+    this element inline, and with `animation-fill-mode: both` the panel would
+    simply refuse to follow the finger.
+  */
+  animation: benhai-sheet-up 180ms ease-out;
+}
+
+/* On a desk there is no thumb to reach and no edge to hug: it becomes an
+   ordinary centred dialog, which is what a pointer expects. */
+@media (min-width: 700px) {
+  .sheet-backdrop {
+    align-items: center;
+  }
+
+  .sheet-panel {
+    border-bottom: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/*
+ * THE SNAP BACK, as a class rather than an inline style — the reduced-motion
+ * query below has to be able to reach it, and while a finger is down the
+ * transition is off entirely so the panel tracks it frame for frame.
+ */
+.sheet-panel {
+  transition: transform 180ms ease-out;
+}
+
+.sheet-panel[data-dragging] {
+  transition: none;
+}
+
+/*
+ * THE DRAG ZONE — `touch-action: none` is load-bearing, not cosmetic.
+ * Anything else and the browser treats a downward finger as a scroll, takes
+ * the gesture, and fires pointercancel at the drag half way through.
+ */
+.sheet-handle {
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+  /* A drag that begins on a title would otherwise select the title. */
+  user-select: none;
+}
+
+.sheet-handle:active {
+  cursor: grabbing;
+}
+
+/* The close button inside the handle is a button, not a grip. */
+.sheet-handle button {
+  cursor: pointer;
+}
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  /* Momentum scrolling on iOS, and the vertical gesture stays the browser's. */
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  margin-top: 12px;
+}
+
+/* The grab handle. Purely a signal that this thing came from the bottom edge
+   and goes back there — it is not draggable, and it is hidden from screen
+   readers rather than described. */
+.sheet-grip {
+  width: 44px;
+  height: 4px;
+  margin: -6px auto 12px;
+  border-radius: 999px;
+  background: var(--border-strong);
+}
+
+@media (min-width: 700px) {
+  .sheet-grip {
+    display: none;
+  }
+}
+
+/*
+ * Honour the system setting. Vestibular disorders are real, the setting
+ * exists to be read, and nothing here carries meaning that only the movement
+ * conveys — every animated element is just as readable arriving instantly.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .pop,
+  .sheet-backdrop,
+  .sheet-panel {
+    animation: none;
+  }
+
+  /*
+    The panel still FOLLOWS the finger — that is direct manipulation, like
+    the attendance card, and taking it away would make the gesture feel
+    broken. What goes is the unprompted glide back afterwards.
+  */
+  .sheet-panel {
+    transition: none;
+  }
+
+  /*
+    The card still FOLLOWS the finger — that is direct manipulation, not
+    decoration, and removing it would make the gesture feel broken. What
+    goes is the unprompted glide back afterwards.
+  */
+  .swipe-surface {
+    transition: none;
+  }
+}
+
+/*
+ * ════════════════════════════════════════════════════════════════
+ *  THE NAVIGATION — ONE COMPONENT, TWO SHAPES
+ * ════════════════════════════════════════════════════════════════
+ *
+ * AppNav.tsx renders the same list of destinations either way; which shape
+ * it takes is decided HERE, because it is a layout question:
+ *
+ *   phone  (< 700px)  a fixed bar across the bottom, icon over label, in
+ *                     thumb reach.
+ *   screen (≥ 700px)  a rail down the left that never scrolls away.
+ *
+ * 700px is the same line the rest of this file uses, and it is duplicated
+ * once in lib/breakpoints.ts — see the note there on why that is the lesser
+ * of the two evils.
+ */
+.shell {
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+@media (min-width: 700px) {
+  .shell {
+    display: flex;
+    align-items: flex-start;
+  }
+  /* min-width:0 or a wide table inside pushes the rail off the left edge. */
+  .shell__main {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/*
+ * ── THE PHONE BAR — AN ISLAND, NOT A SHELF ───────────────────────
+ *
+ * A floating pill with the page visible either side of it, lifted off the
+ * bottom edge. It costs a strip of page either side and buys two things: the
+ * bar stops reading as part of the browser's own furniture, and the rounded
+ * fill behind the current icon has somewhere to live.
+ *
+ * ICONS ONLY. The labels are still in the DOM and still read aloud — they
+ * are hidden visually, not deleted (see .appnav__label) — but five words
+ * along the bottom of a 375px phone were 10px tall and one of them clipped,
+ * and a label nobody can read is not a label. The current entry is marked by
+ * the FILL behind it and by aria-current, never by colour alone.
+ *
+ * If the labels are wanted back, delete the four hiding lines in
+ * .appnav__label and put `flex-direction: column; gap: 3px` back on the tab.
+ */
+.appnav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  /* Under the bottom sheet (40) and its backdrop, over everything else. */
+  z-index: 30;
+  display: flex;
+  box-sizing: border-box;
+  /* Centred, and never wider than a thumb can sweep. `auto` on the sides is
+     what centres it; the bottom margin clears the iPhone home indicator. */
+  width: min(420px, calc(100% - 24px));
+  margin: 0 auto calc(10px + env(safe-area-inset-bottom));
+  padding: 4px;
+  background: var(--menu-bg);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  box-shadow: var(--shadow-menu);
+}
+
+.appnav__brand {
+  display: none;
+}
+
+.appnav__tab {
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 22px;
+  font: inherit;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+/* The fill IS the marker now that there is no label to embolden. */
+.appnav__tab[data-current] {
+  color: var(--fg);
+  background: var(--accent-bg);
+}
+
+.appnav__icon {
+  display: inline-flex;
+}
+
+/*
+ * 25px, up from the 22 the components ask for. A CSS rule outranks the
+ * width/height attributes React puts on the <svg>, so the size lives here
+ * with the shape that needs it rather than being threaded through AppNav as
+ * a second icon size nobody else uses. Without a word underneath, the glyph
+ * is the whole target and 22px was small for one.
+ */
+.appnav__icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+/*
+ * HIDDEN, NOT REMOVED. A screen reader still announces "Điểm danh, current
+ * page"; the sighted user gets the glyph. Deleting the <span> instead would
+ * leave five unlabelled buttons, which is the one version of this bar that
+ * is genuinely unusable.
+ */
+.appnav__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/*
+ * THE RAIL KEEPS ITS WORDS. There is room for them on a laptop, the pointer
+ * is precise, and the Ban học vụ reading this on a Monday is not the person
+ * who has learnt the five glyphs by Sunday repetition. Everything the phone
+ * bar does to hide them is undone here, deliberately and in one place.
+ */
+@media (min-width: 700px) {
+  .appnav {
+    position: sticky;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    flex: 0 0 232px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    width: 232px;
+    height: 100vh;
+    margin: 0;
+    padding: 20px 12px;
+    background: var(--bg);
+    border: 0;
+    border-right: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .appnav__brand {
+    display: block;
+    padding: 0 10px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--fg);
+  }
+
+  .appnav__tab {
+    flex: 0 0 auto;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 12px;
+    min-height: 46px;
+    padding: 8px 12px;
+    border-top: 0;
+    border-radius: 999px;
+    text-align: left;
+  }
+
+  /* The fill alone, as on the phone — a pill that is filled AND carries
+     aria-current is marked twice without an outline drawn around it. */
+  .appnav__tab[data-current] {
+    color: var(--fg);
+    background: var(--accent-bg);
+    font-weight: 700;
+  }
+
+  .appnav__icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .appnav__label {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    font-size: 15px;
+    letter-spacing: normal;
+  }
+}
+
+/*
+ * ROOM FOR THE BAR. A fixed bar covers the last centimetre of every page,
+ * which on the settings screen is the sign-out button and on a roster is the
+ * last child in the class. The floating pill needs MORE room than the old
+ * shelf did, not less: 56px of bar, 10px of air under it, and a margin so
+ * the last row is clear of the pill rather than tucked behind its edge.
+ *
+ * Scoped to `.shell` on purpose: the login form and the iOS install gate are
+ * `.page`s OUTSIDE the shell, with no bar under them and nothing to clear.
+ */
+@media (max-width: 699.98px) {
+  .shell .page {
+    padding-bottom: calc(90px + env(safe-area-inset-bottom));
+  }
+}
+
+/*
+ * ── A SEGMENTED SWITCH ───────────────────────────────────────────
+ *
+ * The class list ⇄ week review switch (AttendanceTabs). Same shape as the
+ * theme and language switches in DisplaySettings, which are still inline
+ * styles: those two are built from data and this one is not, and copying
+ * fifteen lines of CSS-in-JS to share nothing was the worse trade.
+ */
+.segmented {
+  display: flex;
+  gap: 4px;
+  margin: 4px 0 16px;
+  padding: 4px;
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.segmented__option {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--fg-soft);
+  cursor: pointer;
+}
+
+.segmented__option[data-selected] {
+  color: var(--primary-fg);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+/*
+ * ── THE HUB LIST ─────────────────────────────────────────────────
+ *
+ * Grouped rows, the way the phone in everybody's pocket does it. Both front
+ * doors — Cài đặt and Quản lý — are built out of these. The reasoning is in
+ * lib/HubList.tsx; this is only the drawing.
+ */
+.hubgroup {
+  margin-top: 22px;
+}
+
+.hubgroup__title {
+  margin: 0;
+  padding: 0 4px 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--fg-muted);
+}
+
+.hubgroup__body {
+  overflow: hidden;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+
+.hubgroup__footer {
+  margin: 6px 4px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--fg-muted);
+}
+
+.hubrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--divider);
+  font: inherit;
+  font-size: 15.5px;
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A rule under the last row is a rule against the group's own border. */
+.hubrow:last-child {
+  border-bottom: 0;
+}
+
+/*
+ * TINTED, NOT FILLED. iOS fills these tiles with solid colour and white
+ * glyphs; that palette has one hue per row and this app now has none at all,
+ * so six solid black circles down the left would read as a column of buttons
+ * rather than as markers.
+ */
+.hubrow__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  /* A circle, not a rounded square: every leading glyph in the app this
+     borrows from is round, and the rows here are read as a list of places
+     the same way a list of people is. */
+  border-radius: 50%;
+}
+
+.hubrow__label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+/* Truncates rather than wrapping: the value is a summary, and a two-line
+   summary on the right of a row pushes the label off its own line. */
+.hubrow__value {
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13.5px;
+  color: var(--fg-muted);
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hubrow__chevron {
+  display: inline-flex;
+  flex-shrink: 0;
+  color: var(--fg-disabled);
+}

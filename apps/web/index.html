@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!--
+      The colour the phone paints its own status bar with, around an
+      installed PWA. TWO of them now, because the chrome is monochrome and a
+      single value would be wrong half the time: white above a white app,
+      near-black above a dark one. A browser that does not understand `media`
+      here takes the first and gets white, which is the light default.
+    -->
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131313" />
+    <title>EYM - Ben Hai Chapter</title>
+    <script>
+      /*
+       * Set the theme BEFORE the first paint.
+       *
+       * React cannot do this: by the time ThemeProvider's effect runs the
+       * browser has already painted, and a catechist on a dark phone gets a
+       * white flash in a dark church. Six lines of blocking script in <head>
+       * is the price of not having one.
+       *
+       * It writes the same attribute the provider does — nothing else — so
+       * the two cannot disagree, and it is wrapped in try/catch because
+       * localStorage throws outright in some privacy modes.
+       */
+      try {
+        var saved = localStorage.getItem('benhai-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.dataset.theme = saved;
+        }
+        var lang = localStorage.getItem('benhai-lang');
+        if (lang === 'vi' || lang === 'en') document.documentElement.lang = lang;
+      } catch (e) {}
+    </script>
+    <!--
+      The shell behind the app, before any stylesheet has loaded. It has to
+      guess, and it guesses with the same rule index.css uses so the guess is
+      only ever wrong for the instant before the CSS arrives.
+    -->
+    <style>
+      html, body { margin: 0; background: #fff; }
+      html[data-theme='dark'], html[data-theme='dark'] body { background: #131313; }
+      @media (prefers-color-scheme: dark) {
+        html:not([data-theme='light']), html:not([data-theme='light']) body {
+          background: #131313;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

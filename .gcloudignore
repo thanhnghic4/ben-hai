@@ -1,0 +1,14 @@
+.git
+.gcloudignore
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.claude
+.init-backup
+coverage
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
