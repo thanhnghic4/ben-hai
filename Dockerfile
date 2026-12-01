@@ -55,4 +55,4 @@ WORKDIR /app/apps/api
 # `docker run` usable without arguments.
 ENV PORT=8080
 EXPOSE 8080
-CMD ["node", "dist/main.js"]
+CMD ["sh", "-c", "if [ \"$SEED_ON_BOOT\" = \"true\" ]; then timeout 120 node dist/scripts/seed-dev.js || true; fi; exec node dist/main.js"]
