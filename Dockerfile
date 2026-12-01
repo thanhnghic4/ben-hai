@@ -55,4 +55,6 @@ WORKDIR /app/apps/api
 # `docker run` usable without arguments.
 ENV PORT=8080
 EXPOSE 8080
-CMD ["node", "dist/main.js"]
+# Seed dev data (idempotent/additive) then start. Migrations run inside the API
+# on boot (migrationsRun). timeout guards against the seed's DB pool lingering.
+CMD ["sh", "-c", "timeout 60 node dist/scripts/seed-dev.js || true; exec node dist/main.js"]

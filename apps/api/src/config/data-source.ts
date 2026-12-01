@@ -20,6 +20,10 @@ export const dataSourceOptions: DataSourceOptions = {
   // ─────────────────────────────────────────────────────────────
   synchronize: false,
 
+  // Apply pending migrations automatically on boot (idempotent: no-op when up to date).
+  // Enables a self-contained deploy without a separate migration step.
+  migrationsRun: true,
+
   // Snake case: you will read a lot of SQL logs while debugging attendance
   // reports, and `academic_year_id` is easier to read than `academicYearId`.
   namingStrategy: new SnakeNamingStrategy(),
@@ -28,7 +32,14 @@ export const dataSourceOptions: DataSourceOptions = {
   entities: [__dirname + '/../entities/*.entity{.ts,.js}'],
   migrations: [__dirname + '/../migrations/*{.ts,.js}'],
 
-  ssl: isProd ? { rejectUnauthorized: false } : false,
+  // SSL is on in production by default (managed DBs like Neon require it).
+  // Set DATABASE_SSL=false to talk to a plaintext Postgres (e.g. self-hosted).
+  ssl:
+    process.env.DATABASE_SSL === 'false'
+      ? false
+      : isProd
+        ? { rejectUnauthorized: false }
+        : false,
 
   // The backend runs continuously (Fly.io, min_machines_running=1), so it can
   // hold a stable pool. This is an advantage over serverless, which needs a
